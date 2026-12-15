@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nền & Bề mặt (Dark Cinema Theme) -->
+    <color name="cine_bg_primary">#0F1017</color>
+    <color name="cine_surface_card">#1B1E28</color>
+    <color name="cine_surface_elevated">#222630</color>
+    <color name="cine_surface_hero">#312520</color>
+    <color name="cine_surface_detail_hero">#1F191B</color>
+    <color name="cine_surface_connect_banner">#2A232D</color>
+    <color name="cine_surface_connect_card">#2A262C</color>
+    <color name="cine_surface_timer">#342128</color>
+    <color name="cine_surface_payment_selected">#312028</color>
+
+    <!-- Viền & Ngăn cách -->
+    <color name="cine_border_default">#2F3340</color>
+    <color name="cine_border_subtle">#343845</color>
+    <color name="cine_border_gold">#966E35</color>
+    <color name="cine_avatar_bg">#392E20</color>
+
+    <!-- Chữ -->
+    <color name="cine_text_primary">#F6F6FA</color>
+    <color name="cine_text_secondary">#9C9EAB</color>
+    <color name="cine_text_warm">#D0B499</color>
+    <color name="cine_text_connect_sub">#BDB0AA</color>
+
+    <!-- Điểm nhấn thương hiệu -->
+    <color name="cine_accent_red">#FF474F</color>
+    <color name="cine_accent_gradient_start">#FF484F</color>
+    <color name="cine_accent_gradient_end">#FF6F3D</color>
+    <color name="cine_gold_highlight">#FFC30F</color>
+    <color name="cine_gold_soft">#E7B46B</color>
+
+    <!-- Trạng thái ghế -->
+    <color name="cine_seat_available">#6C7686</color>
+    <color name="cine_seat_vip_bg">#121319</color>
+    <color name="cine_seat_booked">#2B3548</color>
+    <color name="cine_screen_arc">#B9C0CF</color>
+</resources>

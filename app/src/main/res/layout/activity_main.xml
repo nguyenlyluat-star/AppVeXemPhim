@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cine_bg_primary"
+    android:orientation="vertical">
+
+    <!-- Thanh tiêu đề trên cùng (Header / TopBar) -->
+    <LinearLayout
+        android:id="@+id/headerContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <!-- Vùng chứa Fragment động hỗ trợ hiệu ứng chuyển màn hình (Transition Animation) -->
+    <FrameLayout
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Thanh điều hướng dưới cùng (Bottom Navigation Bar) -->
+    <LinearLayout
+        android:id="@+id/footerContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/cine_bg_primary"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="@dimen/footer_padding" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CineTicket</string>
+    <string name="app_tagline">Đặt vé nhanh – Xem phim đã</string>
+    <string name="demo_disclaimer">Giá minh họa • Không thu tiền thật</string>
+    <string name="qr_disclaimer">Mã QR trong bản demo chỉ để minh họa, không dùng để vào rạp.</string>
+</resources>
