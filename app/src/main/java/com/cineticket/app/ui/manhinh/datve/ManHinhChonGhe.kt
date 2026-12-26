@@ -13,17 +13,12 @@ import com.cineticket.app.ui.manhinh.NguCanhManHinh
 import com.cineticket.app.ui.theme.BangMauUngDung
 import com.cineticket.app.tienich.TienIchDinhDang
 
-/**
- * Màn hình Chọn ghế trực quan 8 hàng (A–H) x 10 cột (1–10):
- * - Đồng hồ đếm ngược giữ ghế thật (`CountDownTimer`).
- * - Phân biệt giá Ghế thường vs. Ghế VIP (+20.000đ) đọc từ SQLite.
- * - Hỗ trợ đặt vé đơn và đặt vé đôi CineDuo (yêu cầu 2 ghế liền kề).
- */
 class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
 
     override fun render(container: LinearLayout, ctx: NguCanhManHinh) {
         val ui = ctx.ui
         val cart = ctx.state.bookingCart
+        val maxSeats = if (isDuoMode) 2 else MAX_SEATS_PER_ORDER
         cart.refreshSeatMap(ctx.movieRepository)
 
         val showtime = if (cart.selectedShowtimeId > 0L) {
@@ -41,7 +36,6 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
             15
         )
 
-        // Thanh đồng hồ giữ ghế đếm ngược thực tế (CountDownTimer)
         val timerBanner = ui.linearLayout(horizontal = true).apply {
             background = ui.roundedBackground(BangMauUngDung.TimerBannerSurface, 12)
             setPadding(ui.dp(13), ui.dp(12), ui.dp(13), ui.dp(12))
@@ -67,7 +61,6 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
             }
         }
 
-        // Đường cong màn hình chiếu
         ui.addViewWithMargin(container, VeManChieuCongView(ctx.activity), 6)
         ui.addViewWithMargin(
             container,
@@ -75,7 +68,6 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
             20
         )
 
-        // Sơ đồ ghế lấy trạng thái & giá thực từ SQLite
         val seatMap = cart.seatInfoMap
         val fallbackBooked = TrangThaiGioDatVe.fallbackOccupiedSeats
 
@@ -115,8 +107,8 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
                         }
                         if (isSelected) {
                             cart.selectedSeats.remove(seatCode)
-                        } else if (cart.selectedSeats.size >= MAX_SEATS_PER_ORDER) {
-                            ui.showToast("Chọn tối đa $MAX_SEATS_PER_ORDER ghế")
+                        } else if (cart.selectedSeats.size >= maxSeats) {
+                            ui.showToast("Chọn tối đa $maxSeats ghế")
                         } else {
                             cart.selectedSeats.add(seatCode)
                         }
@@ -164,7 +156,15 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
         val seatSummary = cart.selectedSeats.sorted().joinToString(", ") { code ->
             if (cart.isVipSeat(code)) "$code (VIP)" else code
         }
+        val validationError = cart.validateBookingSelection(ctx.movieRepository, isDuoMode, maxSeats)
+
+        ui.addInfoRow(container, "Số lượng vé", "${cart.selectedSeats.size} / $maxSeats vé")
         ui.addInfoRow(container, "Ghế đang chọn", seatSummary.ifBlank { "Chưa chọn" })
+        ui.addInfoRow(
+            container,
+            "Kiểm tra đặt vé",
+            if (validationError == null) "✓ Hợp lệ (Phim, suất, ghế, SL)" else "✗ $validationError"
+        )
         ui.addViewWithMargin(
             container,
             ui.textView(TienIchDinhDang.formatCurrency(cart.seatTotal()), 21f, BangMauUngDung.GoldHighlight, bold = true).apply {
@@ -174,11 +174,12 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
         )
 
         ui.addButton(container, "Tiếp tục") {
-            when {
-                cart.selectedSeats.isEmpty() -> ui.showToast("Hãy chọn ít nhất một ghế")
-                isDuoMode && (cart.selectedSeats.size != 2 || !cart.areSelectedSeatsAdjacent()) ->
-                    ui.showToast("Chọn hai ghế liền nhau")
-                else -> ctx.navigate(
+            val error = cart.validateBookingSelection(ctx.movieRepository, isDuoMode, maxSeats)
+            if (error != null) {
+                ui.showToast(error)
+                ctx.rerender()
+            } else {
+                ctx.navigate(
                     if (isDuoMode) DuongDanManHinh.DUO_COMBO_SELECTION else DuongDanManHinh.COMBO_SELECTION
                 )
             }
@@ -186,6 +187,6 @@ class ManHinhChonGhe(private val isDuoMode: Boolean) : ManHinhCoSo {
     }
 
     companion object {
-        private const val MAX_SEATS_PER_ORDER = 2
+        private const val MAX_SEATS_PER_ORDER = 4
     }
 }
