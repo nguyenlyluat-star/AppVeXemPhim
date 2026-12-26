@@ -10,6 +10,7 @@ import com.cineticket.app.ui.theme.BangMauUngDung
 import com.cineticket.app.tienich.TienIchDinhDang
 import com.cineticket.app.tienich.ThongBaoHeThongAndroid
 import com.cineticket.app.tienich.TienIchHeThong
+import com.cineticket.app.model.DonDatVe
 
 /**
  * Màn hình Chi tiết vé điện tử sử dụng **QrCodeView (Canvas 2D)** sinh mã QR thật theo `bookingCode`.
@@ -74,7 +75,16 @@ class ManHinhChiTietVe(private val mode: TicketMode) : ManHinhCoSo {
             ui.addInfoRow(card, "Ghế", seatLabel)
             ui.addInfoRow(card, "Mã vé", bookingCode)
             ui.addInfoRow(card, "Tổng đơn", TienIchDinhDang.formatCurrency(booking?.totalAmount ?: cart.grandTotal()))
-            ui.addInfoRow(card, "Trạng thái", booking?.status ?: "DEMO")
+            ui.addInfoRow(
+                card,
+                "Trạng thái",
+                when (booking?.status) {
+                    DonDatVe.STATUS_PAID -> "Đã đặt"
+                    DonDatVe.STATUS_CANCELLED -> "Đã hủy"
+                    DonDatVe.STATUS_CHECKED_IN -> "Đã sử dụng"
+                    else -> "Chưa xác định"
+                }
+            )
         }
 
         if (isDuoTicket) {
@@ -90,39 +100,58 @@ class ManHinhChiTietVe(private val mode: TicketMode) : ManHinhCoSo {
                 ctx.navigate(DuongDanManHinh.DUO_BOOKING_SUCCESS)
             }
         } else {
-            val isCheckedIn = booking?.checkedIn == true || cart.isTicketCheckedIn
-            ui.addButton(container, if (isCheckedIn) "✓ Đã check-in" else "Check-in đã xem") {
-                if (cart.currentBookingId > 0L) {
-                    ctx.bookingRepository.checkInBooking(cart.currentBookingId)
+            val isCancelled = booking?.status == DonDatVe.STATUS_CANCELLED
+            val isCheckedIn = booking?.status == DonDatVe.STATUS_CHECKED_IN ||
+                    booking?.checkedIn == true || cart.isTicketCheckedIn
+
+            if (isCancelled) {
+                ui.addButton(container, "Vé đã hủy", primary = false) {
+                    ctx.navigate(DuongDanManHinh.MY_TICKETS)
                 }
-                cart.isTicketCheckedIn = true
-                ctx.sessionManager.isTicketCheckedIn = true
-                ctx.navigate(DuongDanManHinh.MEMORY_CARD)
+            } else if (isCheckedIn) {
+                ui.addButton(container, "✓ Đã sử dụng", primary = false) {
+                    ctx.navigate(DuongDanManHinh.MY_TICKETS)
+                }
+            } else {
+                ui.addButton(container, "Check-in đã xem") {
+                    if (cart.currentBookingId > 0L) {
+                        ctx.bookingRepository.checkInBooking(cart.currentBookingId)
+                    }
+
+                    cart.isTicketCheckedIn = true
+                    ctx.sessionManager.isTicketCheckedIn = true
+                    ctx.navigate(DuongDanManHinh.MEMORY_CARD)
+                }
+
+                ui.addButton(container, "Hủy vé demo", primary = false) {
+                    ui.showConfirmDialog(
+                        title = "Hủy vé",
+                        message = "Hủy vé trong bản demo? Ghế sẽ được mở lại trong dữ liệu local.",
+                        confirmText = "Xác nhận"
+                    ) {
+                        if (cart.currentBookingId > 0L) {
+                            ctx.bookingRepository.cancelBooking(cart.currentBookingId)
+                        }
+
+                        cart.hasCreatedTicket = false
+                        ctx.sessionManager.hasTicket = false
+
+                        ThongBaoHeThongAndroid.sendBookingNotification(
+                            context = ctx.activity,
+                            title = "Đã hủy vé • $bookingCode",
+                            message = "Ghế $seatLabel của phim $movieTitle đã được trả về trạng thái trống."
+                        )
+
+                        ctx.navigate(DuongDanManHinh.MY_TICKETS)
+                    }
+                }
             }
+
             ui.addButton(container, "Chia sẻ thông tin vé", primary = false) {
                 TienIchHeThong.shareText(
                     ctx.activity,
                     "CineTicket DEMO • $movieTitle • $showDate $showTime • Ghế $seatLabel • Mã $bookingCode"
                 )
-            }
-            ui.addButton(container, "Hủy vé demo", primary = false) {
-                ui.showConfirmDialog(
-                    title = "Hủy vé",
-                    message = "Hủy vé trong bản demo? Ghế sẽ được mở lại trong dữ liệu local.",
-                    confirmText = "Xác nhận"
-                ) {
-                    if (cart.currentBookingId > 0L) {
-                        ctx.bookingRepository.cancelBooking(cart.currentBookingId)
-                    }
-                    cart.hasCreatedTicket = false
-                    ctx.sessionManager.hasTicket = false
-                    ThongBaoHeThongAndroid.sendBookingNotification(
-                        context = ctx.activity,
-                        title = "Đã hủy vé • $bookingCode",
-                        message = "Ghế $seatLabel của phim $movieTitle đã được trả về trạng thái trống."
-                    )
-                    ctx.navigate(DuongDanManHinh.MY_TICKETS)
-                }
             }
         }
     }
