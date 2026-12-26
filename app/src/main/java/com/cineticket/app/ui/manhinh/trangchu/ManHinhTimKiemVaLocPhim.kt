@@ -6,9 +6,17 @@ import com.cineticket.app.ui.adapter.DanhSachPhimAdapter
 import com.cineticket.app.ui.manhinh.ManHinhCoSo
 import com.cineticket.app.ui.manhinh.NguCanhManHinh
 import com.cineticket.app.ui.theme.BangMauUngDung
+import java.text.Normalizer
+import java.util.Locale
 
-/** Màn hình Tìm kiếm & Bộ lọc phim sử dụng `RecyclerView` + `MovieListAdapter` chuẩn Android. */
 class ManHinhTimKiemVaLocPhim(private val showFilters: Boolean) : ManHinhCoSo {
+    private fun normalizeSearchText(value: String): String {
+        return Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace('đ', 'd')
+            .replace('Đ', 'D')
+            .lowercase(Locale.ROOT)
+    }
     override fun render(container: LinearLayout, ctx: NguCanhManHinh) {
         val ui = ctx.ui
         val state = ctx.state
