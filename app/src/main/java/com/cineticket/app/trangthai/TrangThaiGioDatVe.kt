@@ -4,6 +4,7 @@ import com.cineticket.app.dulieu.kho.KhoPhimVaSuatChieu
 import com.cineticket.app.model.ComboBapNuoc
 import com.cineticket.app.model.ThongTinGhe
 import com.cineticket.app.model.SuatChieu
+import com.cineticket.app.model.Phim
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -171,6 +172,42 @@ class TrangThaiGioDatVe {
         } else {
             selectedSeats.addAll(movieRepository.getAvailableSeats(selectedShowtimeId).take(2))
         }
+    }
+    fun validateBookingSelection(
+        movieRepository: KhoPhimVaSuatChieu,
+        isDuo: Boolean,
+        maxSeats: Int = 4
+    ): String? {
+        if (movieTitle.isBlank()) return "Chưa chọn phim để đặt vé"
+        val movie = movieRepository.getMovieByTitle(movieTitle)
+            ?: return "Phim không tồn tại trong hệ thống"
+        if (movie.status != Phim.STATUS_NOW_SHOWING) {
+            return "Phim \"$movieTitle\" đang Sắp chiếu, chưa mở bán vé"
+        }
+
+        if (selectedShowtimeId <= 0L || movieRepository.getShowtimeById(selectedShowtimeId) == null) {
+            return "Suất chiếu không hợp lệ, vui lòng chọn lại"
+        }
+
+        if (selectedSeats.isEmpty()) return "Vui lòng chọn ít nhất 1 ghế"
+        if (isDuo && selectedSeats.size != 2) return "CineDuo yêu cầu chọn đúng 2 ghế"
+        if (!isDuo && selectedSeats.size > maxSeats) {
+            return "Số lượng vé vượt quá giới hạn (tối đa $maxSeats vé)"
+        }
+
+        refreshSeatMap(movieRepository)
+        for (seatCode in selectedSeats) {
+            val info = seatInfoMap[seatCode]
+                ?: return "Ghế $seatCode không tồn tại trong phòng chiếu"
+            if (info.isBooked) {
+                return "Ghế $seatCode đã được đặt, vui lòng chọn ghế khác"
+            }
+        }
+
+        if (isDuo && !areSelectedSeatsAdjacent()) {
+            return "CineDuo yêu cầu chọn 2 ghế liền kề nhau"
+        }
+        return null
     }
 
     companion object {
